@@ -1,0 +1,632 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#111522">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<title>سیستم مدیریت کارگران</title>
+<style>
+:root{--primary:#7785ff;--dark:#c2c9ff;--bg:#111522;--ink:#edf0fa;--muted:#a6aec4;--line:#30384d;--green:#5bd39a;--red:#ff7b88;--amber:#ffd16b}
+*{box-sizing:border-box}
+body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:'Vazirmatn',system-ui,'Segoe UI',Tahoma,Arial,sans-serif;font-size:14px}
+button,input,select{font:inherit}
+button{cursor:pointer}
+.wrap{max-width:1250px;margin:auto;padding:22px}
+header{background:linear-gradient(120deg,var(--primary),#8052a8);color:white;padding:24px;border-radius:18px;margin-bottom:18px;box-shadow:0 8px 25px #303c8830}
+h1{margin:0 0 8px;font-size:clamp(22px,4vw,30px)}
+header p{margin:0;opacity:.9}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0}
+.tab,.btn{border:0;border-radius:9px;padding:10px 14px;font-weight:bold}
+.tab{background:#20273a;color:var(--dark);border:1px solid var(--line)}
+.tab.active,.btn.primary{background:var(--primary);color:white}
+.btn{background:#30394f;color:var(--ink);margin:3px}
+.btn.good{background:#173d31;color:#8be3b8}
+.btn.warn{background:#49391b;color:#ffdb83}
+.btn.danger{background:#4a2630;color:#ff9ca6}
+.btn.blue{background:#203b55;color:#9bcfff}
+.card{background:#1b2233;border:1px solid var(--line);border-radius:15px;padding:20px;margin-bottom:16px;box-shadow:0 4px 15px #202b5010}
+.card h2{font-size:18px;margin:0 0 16px;color:var(--dark)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:13px}
+.field{display:flex;flex-direction:column;gap:6px}
+.field label{font-weight:bold;color:#8b95ad;font-size:13px}
+.field input,.field select{width:100%;border:1px solid var(--line);border-radius:8px;padding:11px;background:#151b2a;color:var(--ink);min-width:0}
+.field input:focus,.field select:focus{outline:2px solid #5865d933;border-color:var(--primary)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:14px}
+.muted{color:var(--muted);font-size:12px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:16px}
+.stat{background:#1b2233;padding:16px;border-radius:12px;border:1px solid var(--line)}
+.stat small{color:var(--muted)}
+.stat strong{display:block;font-size:21px;margin-top:8px;overflow-wrap:anywhere}
+.table-wrap{overflow:auto}
+table{width:100%;border-collapse:collapse;min-width:800px}
+th,td{padding:11px 9px;text-align:center;border-bottom:1px solid var(--line);white-space:nowrap}
+th{background:#2a334b;color:#c2c9ff;font-size:12px}
+tbody tr:hover{background:#252d41}
+.empty{text-align:center;padding:28px;color:var(--muted)}
+.hidden{display:none!important}
+.pill{display:inline-block;border-radius:20px;padding:4px 9px;font-size:12px;background:#173d31;color:#8be3b8}
+.pill.done{background:#30394f;color:#c2c9d9}
+.note{background:#1c354b;border-right:4px solid #58a2dc;padding:12px;border-radius:8px;color:#c7e5ff;margin-bottom:14px;font-size:13px}
+.section-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.section-head h2{margin:0}
+.search{max-width:280px}
+footer{text-align:center;color:var(--muted);font-size:12px;padding:10px}
+.print-only{display:none}
+
+.worker-modal{border:0;padding:0;background:transparent;width:min(760px,calc(100% - 24px));max-width:none;max-height:calc(100% - 30px);overflow:auto;color:var(--ink)}
+.worker-modal::backdrop{background:#050812bb;backdrop-filter:blur(3px)}
+.worker-modal .card{margin:0}
+.worker-modal .section-head{margin-bottom:16px}
+.modal-actions{position:sticky;bottom:-20px;background:#1b2233;padding:12px 0 0;margin-top:16px;border-top:1px solid var(--line)}
+
+/* ناحیه مخفی چاپ فیش */
+#slipArea{position:fixed;inset:0;background:white;color:#222;z-index:9999;display:none;overflow:auto;padding:30px;font-family:'Vazirmatn',Tahoma,sans-serif}
+#slipArea.show{display:block}
+#slipArea table{min-width:0;color:#222}
+#slipArea th,#slipArea td{border:1px solid #ddd;padding:10px;white-space:normal}
+#slipArea .slip-head{text-align:center;border-bottom:3px double #667eea;padding-bottom:15px;margin-bottom:25px}
+#slipArea .slip-head h2{color:#667eea;margin:0;font-size:22px}
+#slipArea .amount{font-size:22px;font-weight:bold;text-align:center;margin:25px 0;background:#667eea;color:white;padding:20px;border-radius:10px}
+#slipArea .slip-actions{text-align:center;margin-top:20px}
+#slipArea .slip-actions button{margin:5px;padding:10px 20px;border:0;border-radius:8px;font-weight:bold;cursor:pointer}
+#slipArea .slip-actions .print{background:#667eea;color:#fff}
+#slipArea .slip-actions .close{background:#ddd;color:#333}
+
+@media(max-width:600px){
+  .wrap{padding:12px}
+  header,.card{padding:16px}
+  .tab{flex:1}
+  .row .btn{flex:1}
+  .stat strong{font-size:18px}
+}
+@media print{
+  body{background:white;color:black}
+  .wrap{max-width:none;padding:0}
+  header,.tabs,.no-print,footer{display:none!important}
+  .card{box-shadow:none;border:0;padding:0;background:white;color:black}
+  .print-only{display:block}
+  .table-wrap{overflow:visible}
+  table{min-width:0;font-size:10px;color:black}
+  th{background:#eee;color:black}
+  th,td{padding:6px;white-space:normal;border-color:#999}
+  .section{display:none!important}
+  .section.print-target{display:block!important}
+  #slipArea{position:static;padding:0}
+  #slipArea .slip-actions{display:none}
+}
+</style></head>
+<body><div class="wrap">
+<header><h1>👷 سیستم مدیریت کارگران</h1><p>ثبت کارکرد، پرداخت‌ها و گزارش حقوق — اطلاعات روی همین مرورگر ذخیره می‌شود.</p><button class="btn" id="installBtn" hidden style="margin:12px 0 0">📲 نصب برنامه روی گوشی</button></header>
+<div class="tabs no-print">
+<button class="tab active" data-tab="workers">کارگران</button>
+<button class="tab" data-tab="payments">پرداخت‌ها و بدهی</button>
+<button class="tab" data-tab="reports">گزارش ماهانه</button>
+<button class="tab" data-tab="backup">پشتیبان‌گیری</button>
+</div>
+
+<div id="workers" class="section">
+<div class="card no-print"><button class="btn primary" id="openWorkerModal">＋ افزودن کارگر</button></div>
+<dialog id="workerModal" class="worker-modal">
+<div class="card">
+<div class="section-head"><h2 id="workerHeading">افزودن کارگر</h2><button type="button" class="btn" id="closeWorkerModal" aria-label="بستن">✕</button></div>
+<div class="note">روز شروع و پایان در محاسبه کارکرد شمرده می‌شوند. کارگر بدون تاریخ خروج، فعال است و کارکرد او تا امروز محاسبه می‌شود.</div>
+<input type="hidden" id="workerId">
+<div class="grid">
+<div class="field"><label for="name">نام و نام خانوادگی *</label><input id="name" maxlength="120" placeholder="نام کارگر"></div>
+<div class="field"><label for="role">سمت</label><input id="role" maxlength="100" placeholder="مثلاً بنا"></div>
+<div class="field"><label for="startDate">تاریخ ورود *</label><input id="startDate" type="date"></div>
+<div class="field"><label for="endDate">تاریخ خروج</label><input id="endDate" type="date"></div>
+<div class="field"><label for="dailyWage">حقوق روزانه (تومان) *</label><input id="dailyWage" type="text" inputmode="numeric" placeholder="مثلاً 500,000"></div>
+</div>
+<div class="row modal-actions">
+<button class="btn primary" id="saveWorker">ذخیره کارگر</button>
+<button class="btn" id="resetWorker">پاک‌کردن فرم</button>
+</div>
+</div>
+</dialog>
+<div class="stats">
+<div class="stat"><small>تعداد کارگران</small><strong id="workerCount">۰</strong></div>
+<div class="stat"><small>حقوق کسب‌شده تا امروز (تومان)</small><strong id="earnedTotal">۰</strong></div>
+<div class="stat"><small>مانده حساب (تومان)</small><strong id="balanceTotal">۰</strong></div>
+</div>
+<div class="card"><div class="section-head"><h2>فهرست کارگران</h2><input class="field search" id="workerSearch" placeholder="جست‌وجوی نام یا سمت"></div><div class="table-wrap" id="workerTable"></div></div>
+</div>
+
+<div id="payments" class="section hidden">
+<div class="card no-print"><button class="btn primary" id="openEntryModal">＋ ثبت پرداخت / بدهی</button></div>
+
+<dialog id="entryModal" class="worker-modal">
+<div class="card">
+<div class="section-head"><h2>ثبت پرداخت، پیش‌پرداخت یا بدهی</h2><button type="button" class="btn" id="closeEntryModal" aria-label="بستن">✕</button></div>
+<div class="note">پرداخت حقوق و پیش‌پرداخت از مانده کم می‌شوند. بدهی ثبت‌شده به مانده کارگر اضافه می‌شود (کارفرما بیشتر بدهکار است). همه مبالغ به تومان هستند.</div>
+<div class="grid">
+<div class="field"><label for="paymentWorker">کارگر *</label><select id="paymentWorker"></select></div>
+<div class="field"><label for="entryType">نوع تراکنش</label><select id="entryType"><option value="payment">پرداخت حقوق</option><option value="advance">پیش‌پرداخت</option><option value="debt">بدهی / کسری</option></select></div>
+<div class="field"><label for="entryDate">تاریخ *</label><input type="date" id="entryDate"></div>
+<div class="field"><label for="entryAmount">مبلغ (تومان) *</label><input type="text" inputmode="numeric" id="entryAmount" placeholder="مثلاً 1,000,000"></div>
+<div class="field"><label for="entryNote">توضیحات</label><input id="entryNote" maxlength="250" placeholder="اختیاری"></div>
+</div>
+<div class="row modal-actions">
+<button class="btn primary" id="saveEntry">ثبت تراکنش</button>
+<button class="btn" id="resetEntry">پاک‌کردن فرم</button>
+</div>
+</div>
+</dialog>
+
+<div class="card"><div class="section-head"><h2>سوابق تراکنش‌ها</h2>
+<div class="row no-print"><select id="paymentFilter"><option value="">همه کارگران</option></select><button class="btn blue" id="exportPayments">خروجی Excel/CSV</button></div>
+</div><div class="table-wrap" id="paymentTable"></div></div>
+</div>
+
+<div id="reports" class="section hidden">
+<div class="card"><div class="section-head"><h2>گزارش ماهانه</h2>
+<div class="row no-print">
+<div class="field"><label for="reportMonth">ماه گزارش</label><input id="reportMonth" type="month"></div>
+<button class="btn blue" id="exportReport">خروجی Excel/CSV</button>
+<button class="btn" id="printReport">چاپ / ذخیره PDF</button>
+</div></div>
+<div class="stats">
+<div class="stat"><small>حقوق کسب‌شده ماه (تومان)</small><strong id="monthEarned">۰</strong></div>
+<div class="stat"><small>پرداخت و پیش‌پرداخت (تومان)</small><strong id="monthPaid">۰</strong></div>
+<div class="stat"><small>بدهی ثبت‌شده ماه (تومان)</small><strong id="monthDebt">۰</strong></div>
+</div>
+<div class="table-wrap" id="reportTable"></div>
+<p class="muted">گزارش ماهانه بر اساس روزهای تقویمی و نرخ روزانه محاسبه می‌شود؛ مبالغ تراکنش بر اساس تاریخ ثبت‌شان در ماه گزارش قرار می‌گیرند.</p></div>
+</div>
+
+<div id="backup" class="section hidden">
+<div class="card">
+<h2>پشتیبان‌گیری و بازیابی</h2>
+<div class="note">فایل JSON شامل همه کارگران و تراکنش‌ها است. قبل از هر تغییر مهم، از داده‌ها پشتیبان بگیر.</div>
+<div class="row">
+<button class="btn good" id="exportJSON">⬇️ دریافت فایل پشتیبان (JSON)</button>
+<button class="btn warn" id="importJSONBtn">⬆️ بازیابی از فایل</button>
+<input type="file" id="importJSON" accept=".json,application/json" class="hidden">
+</div>
+<div class="row" style="margin-top:24px">
+<button class="btn danger" id="clearAll">🗑️ پاک‌کردن همه داده‌ها</button>
+</div>
+<p class="muted">هشدار: پاک‌کردن همه داده‌ها غیرقابل بازگشت است.</p>
+</div>
+<div class="card">
+<h2>♻️ حذف‌شده‌ها (قابل بازیابی)</h2>
+<div class="note">کارگرها و تراکنش‌هایی که حذف کرده‌ای اینجا هستند. با «بازیابی» به حالت اول برمی‌گردند.</div>
+<div class="table-wrap" id="trashTable"></div>
+</div>
+</div>
+
+<footer>نسخه مستقل — داده‌ها در حافظه همین مرورگر ذخیره می‌شوند. برای نگهداری امن، مرتب خروجی بگیرید.</footer>
+</div>
+
+<!-- ناحیه چاپ فیش حقوقی -->
+<div id="slipArea" aria-hidden="true">
+<div id="slipContent"></div>
+<div class="slip-actions no-print">
+<button class="print" onclick="window.print()">🖨️ چاپ / ذخیره PDF</button>
+<button class="close" onclick="document.getElementById('slipArea').classList.remove('show')">بستن</button>
+</div>
+</div>
+
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+let workers = load('workers_data'), entries = load('workers_entries'), deletedWorkers = load('workers_deleted');
+
+function load(k){try{const x=JSON.parse(localStorage.getItem(k)||'[]');return Array.isArray(x)?x:[]}catch{return []}}
+function persist(){try{
+  localStorage.setItem('workers_data', JSON.stringify(workers));
+  localStorage.setItem('workers_entries', JSON.stringify(entries));
+  localStorage.setItem('workers_deleted', JSON.stringify(deletedWorkers));
+}catch{alert('ذخیره‌سازی مرورگر ممکن نیست؛ لطفاً فضای ذخیره‌سازی را بررسی کنید.')}}
+
+function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function num(n){const s=Number(n||0).toLocaleString('en-US');return s.replace(/\d/g,d=>'۰۱۲۳۴۵۶۷۸۹'[Number(d)])}
+function normDigits(s){return String(s??'').replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/٫/g,'.')}
+function parseAmount(value){return Number(normDigits(value).replace(/[٬،,\s]/g,'')) || 0}
+function formatAmountInput(input){
+  const raw = normDigits(input.value).replace(/[٬،,\s]/g,'');
+  if(raw === '' || !/^\d+(\.\d*)?$/.test(raw)) return;
+  const parts = raw.split('.');
+  parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  input.value = parts.join('.');
+}
+function localDate(d = new Date()){return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`}
+function dateObj(s){if(!s)return null;const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d,12)}
+function dayDiff(a,b){const x=dateObj(a),y=dateObj(b);return Math.floor((Date.UTC(y.getFullYear(),y.getMonth(),y.getDate())-Date.UTC(x.getFullYear(),x.getMonth(),x.getDate()))/86400000)+1}
+
+function workerDays(w, from, to){
+  if(!w.startDate) return 0;
+  const s = w.startDate > from ? w.startDate : from;
+  const e = (w.endDate && w.endDate < to) ? w.endDate : to;
+  return s > e ? 0 : dayDiff(s, e);
+}
+function calc(w){
+  const days = workerDays(w, w.startDate, localDate());
+  return { days, earned: days * Number(w.dailyWage || 0), active: !w.endDate };
+}
+
+/** مجموع تراکنش‌های کارگر. پرداخت/پیش‌پرداخت منفی، بدهی مثبت برمی‌گردانده می‌شود تا مانده = کسب‌شده + مجموع */
+function sumEntries(id, from='', to=''){
+  return entries.filter(e => e.workerId === id && !e.archived && (!from || e.date >= from) && (!to || e.date <= to))
+    .reduce((s, e) => s + (e.type === 'debt' ? 1 : -1) * Number(e.amount), 0);
+}
+/** مانده = حقوق کسب‌شده + مجموع تراکنش‌ها (بدهی زیاد می‌کند، پرداخت کم می‌کند) */
+function balance(w){ return calc(w).earned + sumEntries(w.id) }
+
+function typeLabel(t){return t==='payment'?'پرداخت حقوق':t==='advance'?'پیش‌پرداخت':'بدهی / کسری'}
+function empty(msg){return `<div class="empty">${msg}</div>`}
+
+function renderWorkers(){
+  const q = $('workerSearch').value.trim().toLowerCase();
+  const list = workers.filter(w => (w.name + ' ' + (w.role||'')).toLowerCase().includes(q));
+  $('workerCount').textContent = num(workers.length);
+  $('earnedTotal').textContent = num(workers.reduce((s,w)=>s + calc(w).earned, 0));
+  $('balanceTotal').textContent = num(workers.reduce((s,w)=>s + balance(w), 0));
+  $('workerTable').innerHTML = list.length ? `<table><thead><tr>
+    <th>نام</th><th>سمت</th><th>ورود</th><th>خروج</th><th>روز کار</th>
+    <th>حقوق کسب‌شده</th><th>تراکنش خالص</th><th>مانده</th><th>وضعیت</th><th class="no-print">عملیات</th>
+  </tr></thead><tbody>${list.map(w=>{
+    const c = calc(w), net = sumEntries(w.id);
+    return `<tr>
+      <td>${esc(w.name)}</td>
+      <td>${esc(w.role||'—')}</td>
+      <td>${esc(w.startDate)}</td>
+      <td>${esc(w.endDate||'—')}</td>
+      <td>${num(c.days)}</td>
+      <td>${num(c.earned)}</td>
+      <td>${num(net)}</td>
+      <td><b>${num(balance(w))}</b></td>
+      <td><span class="pill ${c.active?'':'done'}">${c.active?'فعال':'پایان کار'}</span></td>
+      <td class="no-print">
+        <button class="btn warn" data-edit="${esc(w.id)}">ویرایش</button>
+        <button class="btn danger" data-delete="${esc(w.id)}">حذف</button>
+        <button class="btn blue" data-slip="${esc(w.id)}">فیش</button>
+      </td>
+    </tr>`;
+  }).join('')}</tbody></table>` : empty('کارگری برای نمایش وجود ندارد.');
+}
+
+function renderTrash(){
+  const de = entries.filter(e => e.archived && e.archivedBy !== 'worker' && workers.some(w => w.id === e.workerId));
+  const rows = deletedWorkers.map(w => {
+    const n = entries.filter(e => e.workerId === w.id && e.archivedBy === 'worker').length;
+    return `<tr><td>کارگر</td><td>${esc(w.name)}</td><td>${esc(w.deletedAt||'—')}</td><td>${num(n)} تراکنش</td>
+      <td><button class="btn good" data-restore-worker="${esc(w.id)}">بازیابی</button></td></tr>`;
+  }).concat(de.map(e => {
+    const name = workers.find(w => w.id === e.workerId)?.name || '';
+    return `<tr><td>${esc(typeLabel(e.type))}</td><td>${esc(name)}</td><td>${esc(e.date)}</td><td>${num(e.amount)} تومان</td>
+      <td><button class="btn good" data-restore-entry="${esc(e.id)}">بازیابی</button></td></tr>`;
+  }));
+  $('trashTable').innerHTML = rows.length
+    ? `<table style="min-width:520px"><thead><tr><th>مورد</th><th>نام</th><th>تاریخ</th><th>جزئیات</th><th>عملیات</th></tr></thead><tbody>${rows.join('')}</tbody></table>`
+    : empty('چیزی حذف نشده است.');
+}
+$('trashTable').onclick = e => {
+  const b = e.target.closest('button'); if(!b) return;
+  const clean = x => { const { archivedBy, ...rest } = x; return { ...rest, archived: false } };
+  if(b.dataset.restoreWorker){
+    const w = deletedWorkers.find(x => x.id === b.dataset.restoreWorker); if(!w) return;
+    const { deletedAt, ...worker } = w;
+    workers.push(worker);
+    deletedWorkers = deletedWorkers.filter(x => x.id !== w.id);
+    entries = entries.map(x => (x.workerId === w.id && x.archivedBy === 'worker') ? clean(x) : x);
+  } else if(b.dataset.restoreEntry){
+    entries = entries.map(x => x.id === b.dataset.restoreEntry ? clean(x) : x);
+  } else return;
+  persist(); renderAll();
+};
+
+function refreshWorkerSelects(){
+  const opts = workers.map(w=>`<option value="${esc(w.id)}">${esc(w.name)}</option>`).join('');
+  $('paymentWorker').innerHTML = opts || '<option value="">ابتدا کارگر ثبت کنید</option>';
+  const old = $('paymentFilter').value;
+  $('paymentFilter').innerHTML = '<option value="">همه کارگران</option>' + opts;
+  $('paymentFilter').value = old;
+}
+
+function resetWorker(){
+  $('workerId').value = '';
+  ['name','role','startDate','endDate','dailyWage'].forEach(id => $(id).value = '');
+  $('workerHeading').textContent = 'افزودن کارگر';
+}
+
+const workerModal = $('workerModal');
+$('openWorkerModal').onclick = () => { resetWorker(); workerModal.showModal(); };
+$('closeWorkerModal').onclick = () => { workerModal.close(); resetWorker(); };
+workerModal.addEventListener('click', e => { if(e.target === workerModal){ workerModal.close(); resetWorker(); } });
+
+$('saveWorker').onclick = () => {
+  const id = $('workerId').value;
+  const name = $('name').value.trim();
+  const role = $('role').value.trim();
+  const startDate = $('startDate').value;
+  const endDate = $('endDate').value;
+  const dailyWage = parseAmount($('dailyWage').value);
+
+  if(!name || !startDate || !Number.isFinite(dailyWage) || dailyWage <= 0){
+    alert('نام، تاریخ ورود و حقوق روزانه معتبر را وارد کنید.'); return;
+  }
+  if(startDate > localDate()){ alert('تاریخ ورود نمی‌تواند در آینده باشد.'); return; }
+  if(endDate && (endDate < startDate || endDate > localDate())){
+    alert('تاریخ خروج باید بین تاریخ ورود و امروز باشد.'); return;
+  }
+  const data = { name, role, startDate, endDate, dailyWage };
+  if(id){
+    workers = workers.map(w => w.id === id ? { ...w, ...data } : w);
+  } else {
+    workers.push({ ...data, id: 'w_' + Date.now() + '_' + Math.random().toString(36).slice(2,8) });
+  }
+  persist();
+  workerModal.close();
+  resetWorker();
+  renderAll();
+};
+$('resetWorker').onclick = resetWorker;
+$('workerSearch').oninput = renderWorkers;
+
+// فرمت کاما روی فیلدهای مبلغ
+['dailyWage','entryAmount'].forEach(id => {
+  const input = $(id);
+  input.addEventListener('input', () => formatAmountInput(input));
+  input.addEventListener('blur', () => formatAmountInput(input));
+});
+
+$('workerTable').onclick = e => {
+  const b = e.target.closest('button'); if(!b) return;
+  const w = workers.find(x => x.id === b.dataset.edit || x.id === b.dataset.delete || x.id === b.dataset.slip);
+  if(!w) return;
+  if(b.dataset.edit){
+    $('workerId').value = w.id;
+    ['name','role','startDate','endDate','dailyWage'].forEach(k => $(k).value = w[k] || '');
+    formatAmountInput($('dailyWage'));
+    $('workerHeading').textContent = 'ویرایش کارگر';
+    workerModal.showModal();
+  } else if(b.dataset.delete){
+    if(!confirm(`کارگر «${w.name}» حذف شود؟\nتوجه: تراکنش‌های این کارگر بایگانی می‌شوند و قابل بازیابی هستند.`)) return;
+    entries = entries.map(x => (x.workerId === w.id && !x.archived) ? { ...x, archived: true, archivedBy: 'worker' } : x);
+    deletedWorkers.push({ ...w, deletedAt: localDate() });
+    workers = workers.filter(x => x.id !== w.id);
+    persist();
+    renderAll();
+  } else {
+    showSlip(w);
+  }
+};
+
+// ===== مودال پرداخت / بدهی =====
+const entryModal = $('entryModal');
+
+function resetEntryForm(){
+  $('entryAmount').value = '';
+  $('entryNote').value = '';
+  $('entryDate').value = localDate();
+  $('entryType').value = 'payment';
+  const f = $('paymentFilter').value;
+  if(f && workers.some(w => w.id === f)) $('paymentWorker').value = f;
+}
+
+$('openEntryModal').onclick = () => { resetEntryForm(); entryModal.showModal(); };
+$('closeEntryModal').onclick = () => { entryModal.close(); resetEntryForm(); };
+entryModal.addEventListener('click', e => { if(e.target === entryModal){ entryModal.close(); resetEntryForm(); } });
+$('resetEntry').onclick = resetEntryForm;
+
+$('saveEntry').onclick = () => {
+  const workerId = $('paymentWorker').value;
+  const type = $('entryType').value;
+  const date = $('entryDate').value;
+  const amount = parseAmount($('entryAmount').value);
+  if(!workers.some(w => w.id === workerId) || !date || date > localDate() || !Number.isFinite(amount) || amount <= 0){
+    alert('کارگر، تاریخ معتبر و مبلغ مثبت وارد کنید.'); return;
+  }
+  entries.push({
+    id: 'e_' + Date.now() + '_' + Math.random().toString(36).slice(2,7),
+    workerId, type, date, amount, note: $('entryNote').value.trim(), archived: false
+  });
+  persist();
+  entryModal.close();
+  resetEntryForm();
+  renderAll();
+};
+
+function renderEntries(){
+  const f = $('paymentFilter').value;
+  const es = entries.filter(e => !e.archived && (!f || e.workerId === f))
+                    .sort((a,b) => b.date.localeCompare(a.date));
+  $('paymentTable').innerHTML = es.length ? `<table><thead><tr>
+    <th>تاریخ</th><th>کارگر</th><th>نوع</th><th>مبلغ</th><th>توضیحات</th><th class="no-print">عملیات</th>
+  </tr></thead><tbody>${es.map(e=>{
+    const name = workers.find(w=>w.id===e.workerId)?.name || 'حذف‌شده';
+    return `<tr>
+      <td>${esc(e.date)}</td>
+      <td>${esc(name)}</td>
+      <td>${esc(typeLabel(e.type))}</td>
+      <td>${num(e.amount)}</td>
+      <td>${esc(e.note||'—')}</td>
+      <td class="no-print"><button class="btn danger" data-entry-delete="${esc(e.id)}">حذف</button></td>
+    </tr>`;
+  }).join('')}</tbody></table>` : empty('تراکنشی ثبت نشده است.');
+}
+$('paymentTable').onclick = e => {
+  const b = e.target.closest('[data-entry-delete]');
+  if(b && confirm('این تراکنش حذف شود؟')){
+    entries = entries.map(x => x.id === b.dataset.entryDelete ? { ...x, archived: true, archivedBy: 'entry' } : x);
+    persist(); renderAll();
+  }
+};
+$('paymentFilter').onchange = renderEntries;
+
+function monthRange(){
+  const m = $('reportMonth').value || localDate().slice(0,7);
+  const [y, mo] = m.split('-').map(Number);
+  return { m, from: `${m}-01`, to: localDate(new Date(y, mo, 0, 12)) };
+}
+function reportData(){
+  const { from, to } = monthRange();
+  return workers.map(w => {
+    const days = workerDays(w, from, to > localDate() ? localDate() : to);
+    const earned = days * Number(w.dailyWage || 0);
+    const es = entries.filter(e => e.workerId === w.id && !e.archived && e.date >= from && e.date <= to);
+    const paid = es.filter(e => e.type !== 'debt').reduce((s,e)=>s+e.amount, 0);
+    const debt = es.filter(e => e.type === 'debt').reduce((s,e)=>s+e.amount, 0);
+    return { name: w.name, role: w.role, days, earned, paid, debt, balance: earned - paid + debt };
+  });
+}
+function renderReport(){
+  const data = reportData();
+  $('monthEarned').textContent = num(data.reduce((s,x)=>s+x.earned, 0));
+  $('monthPaid').textContent = num(data.reduce((s,x)=>s+x.paid, 0));
+  $('monthDebt').textContent = num(data.reduce((s,x)=>s+x.debt, 0));
+  $('reportTable').innerHTML = data.length ? `<table><thead><tr>
+    <th>کارگر</th><th>سمت</th><th>روز کارکرد</th><th>حقوق ماه</th><th>پرداخت/پیش‌پرداخت</th><th>بدهی</th><th>مانده ماه</th>
+  </tr></thead><tbody>${data.map(x=>`<tr>
+    <td>${esc(x.name)}</td><td>${esc(x.role||'—')}</td>
+    <td>${num(x.days)}</td><td>${num(x.earned)}</td>
+    <td>${num(x.paid)}</td><td>${num(x.debt)}</td><td>${num(x.balance)}</td>
+  </tr>`).join('')}</tbody></table>` : empty('کارگری ثبت نشده است.');
+}
+
+function csvCell(v){ return '"' + String(v ?? '').replace(/"/g, '""') + '"' }
+function downloadCSV(filename, rows){
+  const csv = '\ufeff' + rows.map(r => r.map(csvCell).join(',')).join('\r\n');
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = filename; a.click();
+  URL.revokeObjectURL(url);
+}
+$('exportPayments').onclick = () => {
+  const f = $('paymentFilter').value;
+  const es = entries.filter(e => !e.archived && (!f || e.workerId === f));
+  downloadCSV('transactions.csv', [
+    ['تاریخ','کارگر','نوع','مبلغ تومان','توضیحات'],
+    ...es.map(e => [
+      e.date,
+      workers.find(w => w.id === e.workerId)?.name || '',
+      typeLabel(e.type),
+      e.amount,
+      e.note
+    ])
+  ]);
+};
+$('exportReport').onclick = () => downloadCSV('monthly-report-' + monthRange().m + '.csv', [
+  ['کارگر','سمت','روز کارکرد','حقوق ماه','پرداخت','بدهی','مانده'],
+  ...reportData().map(x => [x.name, x.role, x.days, x.earned, x.paid, x.debt, x.balance])
+]);
+$('printReport').onclick = () => {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('print-target'));
+  $('reports').classList.add('print-target');
+  window.print();
+  $('reports').classList.remove('print-target');
+};
+
+/** نمایش فیش حقوقی داخل همان صفحه (بدون window.open) */
+function showSlip(w){
+  const c = calc(w);
+  const totalNet = sumEntries(w.id);
+  const bal = balance(w);
+  const area = $('slipArea');
+  $('slipContent').innerHTML = `
+    <div class="slip-head">
+      <h2>فیش حقوقی کارگر</h2>
+      <p style="margin:8px 0 0;color:#888;font-size:13px">تاریخ صدور: ${esc(localDate())}</p>
+    </div>
+    <table>
+      <tr><td style="width:35%;background:#f4f6ff;font-weight:bold">نام و نام خانوادگی</td><td>${esc(w.name)}</td></tr>
+      <tr><td style="background:#f4f6ff;font-weight:bold">سمت</td><td>${esc(w.role||'—')}</td></tr>
+      <tr><td style="background:#f4f6ff;font-weight:bold">تاریخ ورود</td><td>${esc(w.startDate)}</td></tr>
+      <tr><td style="background:#f4f6ff;font-weight:bold">تاریخ خروج</td><td>${esc(w.endDate||'در حال کار')}</td></tr>
+      <tr><td style="background:#f4f6ff;font-weight:bold">حقوق روزانه</td><td>${num(w.dailyWage)} تومان</td></tr>
+      <tr><td style="background:#f4f6ff;font-weight:bold">روزهای کارکرد</td><td>${num(c.days)} روز</td></tr>
+      <tr><td style="background:#f4f6ff;font-weight:bold">حقوق کسب‌شده</td><td>${num(c.earned)} تومان</td></tr>
+      <tr><td style="background:#f4f6ff;font-weight:bold">مجموع تراکنش (پرداخت/بدهی)</td><td>${num(totalNet)} تومان</td></tr>
+    </table>
+    <div class="amount">مانده نهایی: ${num(bal)} تومان</div>
+    <div style="display:flex;justify-content:space-between;margin-top:40px;font-size:13px;color:#666">
+      <div>امضای کارفرما: ______________________</div>
+      <div>امضای کارگر: ______________________</div>
+    </div>
+    <p style="text-align:center;margin-top:30px;color:#aaa;font-size:11px">
+      این فیش به صورت خودکار توسط سیستم مدیریت کارگران صادر شده است.
+    </p>
+  `;
+  area.classList.add('show');
+}
+
+// تب‌ها
+document.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => {
+  document.querySelectorAll('[data-tab]').forEach(x => x.classList.toggle('active', x === b));
+  document.querySelectorAll('.section').forEach(s => s.classList.toggle('hidden', s.id !== b.dataset.tab));
+  if(b.dataset.tab === 'reports') renderReport();
+});
+
+// پشتیبان‌گیری
+$('exportJSON').onclick = () => {
+  const data = { workers, entries, deletedWorkers, exportedAt: new Date().toISOString() };
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'workers-backup-' + localDate() + '.json';
+  a.click();
+  URL.revokeObjectURL(url);
+};
+$('importJSONBtn').onclick = () => $('importJSON').click();
+$('importJSON').onchange = e => {
+  const file = e.target.files[0]; if(!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const data = JSON.parse(reader.result);
+      if(!Array.isArray(data.workers) || !Array.isArray(data.entries)){
+        alert('فایل پشتیبان معتبر نیست.'); return;
+      }
+      if(!confirm('داده‌های فعلی جایگزین می‌شوند. ادامه؟')) return;
+      workers = data.workers;
+      entries = data.entries.map(x => ({ archived: false, ...x }));
+      deletedWorkers = Array.isArray(data.deletedWorkers) ? data.deletedWorkers : [];
+      persist();
+      renderAll();
+      alert('بازیابی با موفقیت انجام شد.');
+    } catch {
+      alert('خطا در خواندن فایل پشتیبان.');
+    }
+  };
+  reader.readAsText(file);
+  e.target.value = '';
+};
+$('clearAll').onclick = () => {
+  if(!confirm('همه کارگران و تراکنش‌ها پاک شوند؟ این عمل غیرقابل بازگشت است.')) return;
+  if(!confirm('مطمئن هستی؟ (تأیید نهایی)')) return;
+  workers = []; entries = []; deletedWorkers = [];
+  persist(); renderAll();
+};
+
+// شروع
+$('reportMonth').value = localDate().slice(0,7);
+$('entryDate').value = localDate();
+function renderAll(){ refreshWorkerSelects(); renderWorkers(); renderEntries(); renderReport(); renderTrash(); }
+renderAll();
+
+// ===== PWA =====
+if('serviceWorker' in navigator){
+  window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+}
+let deferredInstall = null;
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferredInstall = e; $('installBtn').hidden = false; });
+$('installBtn').onclick = async () => {
+  if(!deferredInstall) return;
+  deferredInstall.prompt();
+  try{ await deferredInstall.userChoice }catch{}
+  deferredInstall = null; $('installBtn').hidden = true;
+};
+window.addEventListener('appinstalled', () => { $('installBtn').hidden = true; });
+// درخواست ذخیره‌سازی ماندگار تا مرورگر داده‌ها را خودسرانه پاک نکند
+if(navigator.storage && navigator.storage.persist){ navigator.storage.persist().catch(() => {}) }
+</script>
+</body></html>
